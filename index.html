@@ -1089,6 +1089,22 @@ input:focus, select:focus {
           <span style="font-size:1.4rem;">🍳</span>
           <span><strong>烹饪用油 & 调料缓冲：</strong>已从目标热量中扣除 <strong id="cookingBufferVal">0</strong> 大卡。<br>炒菜用油（~10g/餐 × 3餐 ≈ 270大卡）+ 酱料/勾芡 ≈ 每日隐藏热量。<br>实际计算比理论值偏低，帮你规避"自己算不准"的误差。</span>
         </div>
+
+        <!-- Diet Mode Toggle -->
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid rgba(0,0,0,0.06);">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
+            <div style="font-size:0.88rem;font-weight:700;color:var(--darker);">📅 饮食模式</div>
+            <div class="meal-toggle" id="dietToggle">
+              <button class="meal-toggle-btn active" onclick="selectDietMode('avg')">每日平均</button>
+              <button class="meal-toggle-btn" onclick="selectDietMode('cycle')">碳循环</button>
+            </div>
+          </div>
+          <div id="weekPlanContainer" style="display:none;">
+            <div style="font-size:0.78rem;font-weight:600;color:var(--darker);margin-bottom:8px;">📅 一周碳循环 · 一/三/五高碳 二/四/六低碳 周日中等</div>
+            <div class="week-plan" id="weekPlan"></div>
+          </div>
+          <div id="avgPlanInfo" style="font-size:0.8rem;color:#475569;line-height:1.7;"></div>
+        </div>
       </div>
     </div>
 
@@ -1177,54 +1193,19 @@ input:focus, select:focus {
           👋 请先填写身体数据并计算营养方案
         </div>
       </div>
+
+      <!-- Daily Log in right column -->
+      <div class="card" style="margin-top:18px;">
+        <div class="section-title"><span class="icon">📋</span> 今日流水账</div>
+        <div class="log-list" id="logList">
+          <div style="text-align:center;color:#94A3B8;padding:20px;font-size:0.85rem;">
+            🍽️ 还没有记录，开始添加食物或运动吧！
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- ===== Diet Mode Selector + Weekly Plan ===== -->
-  <div class="card" style="margin-bottom:20px;">
-    <div class="section-title" style="cursor:pointer; user-select:none;" onclick="document.getElementById('dietBody').classList.toggle('collapsed'); this.querySelector('.toggle-arrow').classList.toggle('rotated');">
-      <span class="icon">📅</span> 饮食模式 · 一周计划
-      <span class="toggle-arrow" style="margin-left:auto;font-size:0.8rem;transition:0.3s;">▼</span>
-    </div>
-    <div id="dietBody">
-      <div class="diet-mode-toggle" style="margin-bottom:14px;">
-        <div class="diet-mode-btn active" id="dietModeAvg" onclick="selectDietMode('avg')">
-          <div class="dm-title">📊 每日平均分配</div>
-          <div class="dm-desc">每天吃一样的量，简单省心</div>
-        </div>
-        <div class="diet-mode-btn" id="dietModeCycle" onclick="selectDietMode('cycle')">
-          <div class="dm-title">🔄 碳循环模式</div>
-          <div class="dm-desc">高碳日(训练) + 低碳日(休息) 交替</div>
-        </div>
-      </div>
-
-      <!-- Weekly Plan (shown when carb cycling) -->
-      <div id="weekPlanContainer" style="display:none;">
-        <div style="font-size:0.82rem;font-weight:700;color:var(--darker);margin-bottom:8px;">
-          📅 一周碳循环计划 · 默认 一/三/五 高碳(训练日)，二/四/六 低碳，周日 中等
-        </div>
-        <div class="week-plan" id="weekPlan"></div>
-        <div style="margin-top:12px;padding:10px 14px;background:rgba(255,255,255,0.4);border-radius:8px;font-size:0.76rem;color:#64748B;line-height:1.7;">
-          💡 <strong>放纵日建议：</strong>每周选1天（建议周日），摄入控制在 TDEE 的 120-150%。<br>
-          优先高碳水+适量蛋白，避免高脂+高碳同时摄入。一顿放纵可能吃掉一周缺口！
-        </div>
-      </div>
-
-      <!-- Daily Average Info (shown when daily avg) -->
-      <div id="avgPlanInfo" style="font-size:0.82rem;color:#475569;line-height:1.8;"></div>
-    </div>
-  </div>
-
-  <!-- ===== Daily Log ===== -->
-  <div class="card">
-    <div class="section-title"><span class="icon">📋</span> 今日饮食运动流水账</div>
-    <div class="log-list" id="logList">
-      <div style="text-align:center;color:#94A3B8;padding:30px;font-size:0.9rem;">
-        🍽️ 还没有记录，开始添加食物或运动吧！
-      </div>
-    </div>
-  </div>
-</div>
 
 <script>
 // ===== EXPANDED FOOD DATABASE =====
@@ -1734,8 +1715,10 @@ let dietMode = 'avg'; // 'avg' | 'cycle'
 
 function selectDietMode(mode) {
   dietMode = mode;
-  document.getElementById('dietModeAvg').classList.toggle('active', mode === 'avg');
-  document.getElementById('dietModeCycle').classList.toggle('active', mode === 'cycle');
+  var btns = document.querySelectorAll('#dietToggle .meal-toggle-btn');
+  btns.forEach(function(b) {
+    b.classList.toggle('active', b.textContent.trim().indexOf(mode === 'avg' ? '每日' : '碳循环') === 0);
+  });
   if (state.targetKcal <= 0) return;
 
   if (mode === 'cycle') {
@@ -1751,84 +1734,57 @@ function selectDietMode(mode) {
 
 function updateAvgPlanInfo() {
   if (state.targetKcal <= 0) return;
-  document.getElementById('avgPlanInfo').innerHTML = `
-    <strong>📊 每日平均分配模式</strong><br>
-    每天摄入目标一致：热量 <b>${state.targetKcal.toFixed(0)}</b> 大卡，
-    蛋白质 <b>${state.targetProtein.toFixed(0)}g</b>，
-    碳水 <b>${state.targetCarbs.toFixed(0)}g</b>，
-    脂肪 <b>${state.targetFat.toFixed(0)}g</b>。<br>
-    适合新手和不想每天调整饮食的人，简单执行即可。
-  `;
+  document.getElementById('avgPlanInfo').innerHTML =
+    '<b>📊 每日平均分配</b><br>每天摄入：热量 <b>' + state.targetKcal.toFixed(0) + '</b> 大卡，蛋白质 <b>' + state.targetProtein.toFixed(0) + 'g</b>，碳水 <b>' + state.targetCarbs.toFixed(0) + 'g</b>，脂肪 <b>' + state.targetFat.toFixed(0) + 'g</b>。';
 }
 
 function renderWeekPlan() {
   if (state.targetKcal <= 0) return;
-  const W = state.weight;
-  // Carb cycling macros per kg bodyweight
-  const highC = Math.round(W * 3.5);  // high carb day: carbs g
-  const highF = Math.round(W * 0.5);  // high carb day: fat g
-  const lowC  = Math.round(W * 1.2);  // low carb day: carbs g
-  const lowF  = Math.round(W * 1.2);  // low carb day: fat g
-  const prot  = Math.round(W * 2.0);  // protein constant every day
+  // Unified: derived from daily targets, weekly avg = daily target
+  var tp = state.targetProtein;
+  var tc = state.targetCarbs;
+  var tf = state.targetFat;
+  var highC = Math.round(tc * 1.35);
+  var highF = Math.round(tf * 0.55);
+  var lowC  = Math.round(tc * 0.65);
+  var lowF  = Math.round(tf * 1.40);
+  var modC  = tc;
+  var modF  = tf;
+  var highKcal = tp * 4 + highC * 4 + highF * 9;
+  var lowKcal  = tp * 4 + lowC * 4 + lowF * 9;
+  var modKcal  = tp * 4 + modC * 4 + modF * 9;
 
-  const highKcal = Math.round(prot * 4 + highC * 4 + highF * 9);
-  const lowKcal  = Math.round(prot * 4 + lowC * 4 + lowF * 9);
-  const modKcal  = Math.round(prot * 4 + Math.round(W * 2.3) * 4 + Math.round(W * 0.8) * 9);
-
-  const days = [
-    { name:'周一', type:'high', typeLabel:'⚡ 高碳日', cls:'high', p:prot, c:highC, f:highF, kcal:highKcal, desc:'训练日 · 多吃碳水' },
-    { name:'周二', type:'low',  typeLabel:'🔋 低碳日', cls:'low',  p:prot, c:lowC,  f:lowF,  kcal:lowKcal,  desc:'休息日 · 低碳高脂' },
-    { name:'周三', type:'high', typeLabel:'⚡ 高碳日', cls:'high', p:prot, c:highC, f:highF, kcal:highKcal, desc:'训练日 · 多吃碳水' },
-    { name:'周四', type:'low',  typeLabel:'🔋 低碳日', cls:'low',  p:prot, c:lowC,  f:lowF,  kcal:lowKcal,  desc:'休息日 · 低碳高脂' },
-    { name:'周五', type:'high', typeLabel:'⚡ 高碳日', cls:'high', p:prot, c:highC, f:highF, kcal:highKcal, desc:'训练日 · 多吃碳水' },
-    { name:'周六', type:'low',  typeLabel:'🔋 低碳日', cls:'low',  p:prot, c:lowC,  f:lowF,  kcal:lowKcal,  desc:'休息日 · 低碳高脂' },
-    { name:'周日', type:'mod',  typeLabel:'⚖️ 中等日', cls:'mod',  p:prot, c:Math.round(W*2.3), f:Math.round(W*0.8), kcal:modKcal, desc:'可选放纵日' },
+  var days = [
+    { name:'周一', type:'high', typeLabel:'⚡ 高碳日', cls:'high', p:tp, c:highC, f:highF, kcal:highKcal },
+    { name:'周二', type:'low',  typeLabel:'🔋 低碳日', cls:'low',  p:tp, c:lowC,  f:lowF,  kcal:lowKcal },
+    { name:'周三', type:'high', typeLabel:'⚡ 高碳日', cls:'high', p:tp, c:highC, f:highF, kcal:highKcal },
+    { name:'周四', type:'low',  typeLabel:'🔋 低碳日', cls:'low',  p:tp, c:lowC,  f:lowF,  kcal:lowKcal },
+    { name:'周五', type:'high', typeLabel:'⚡ 高碳日', cls:'high', p:tp, c:highC, f:highF, kcal:highKcal },
+    { name:'周六', type:'low',  typeLabel:'🔋 低碳日', cls:'low',  p:tp, c:lowC,  f:lowF,  kcal:lowKcal },
+    { name:'周日', type:'mod',  typeLabel:'⚖️ 中等日', cls:'mod',  p:tp, c:modC, f:modF, kcal:modKcal },
   ];
 
-  // Generate quick food suggestions for each day
-  const html = days.map((d, i) => {
-    const protFood = MEAL_FOODS.protein[i % MEAL_FOODS.protein.length];
-    const protGrams = Math.round(d.p / protFood.p * 100);
-    const protFat = Math.round(protGrams / 100 * protFood.f);
-    const remCarbs = Math.max(0, d.c - Math.round(protGrams / 100 * protFood.c));
-    const carbFood = MEAL_FOODS.carbs[(i + 1) % MEAL_FOODS.carbs.length];
-    const carbGrams = Math.round(remCarbs / carbFood.c * 100);
-
-    return `
-      <div class="week-day">
-        <div class="wd-name">${d.name}</div>
-        <div class="wd-type wd-type--${d.cls}">${d.typeLabel}</div>
-        <div class="wd-macros">
-          蛋白 ${d.p}g<br>碳水 ${d.c}g<br>脂肪 ${d.f}g
-        </div>
-        <div class="wd-kcal">🔥 ${d.kcal}大卡</div>
-        <div class="wd-food">
-          ${protFood.icon}${protFood.name}~${protGrams}g<br>
-          ${carbFood.icon}${carbFood.name}~${carbGrams}g
-        </div>
-      </div>`;
+  var html = days.map(function(d, i) {
+    var protFood = MEAL_FOODS.protein[i % MEAL_FOODS.protein.length];
+    var protGrams = Math.round(d.p / protFood.p * 100);
+    var remCarbs = Math.max(0, d.c - Math.round(protGrams / 100 * protFood.c));
+    var carbFood = MEAL_FOODS.carbs[(i + 1) % MEAL_FOODS.carbs.length];
+    var carbGrams = Math.round(remCarbs / carbFood.c * 100);
+    return '<div class="week-day"><div class="wd-name">' + d.name + '</div><div class="wd-type wd-type--' + d.cls + '">' + d.typeLabel + '</div><div class="wd-macros">蛋白 ' + d.p + 'g<br>碳水 ' + d.c + 'g<br>脂肪 ' + d.f + 'g</div><div class="wd-kcal">🔥 ' + d.kcal + '大卡</div><div class="wd-food">' + protFood.icon + protFood.name + '~' + protGrams + 'g<br>' + carbFood.icon + carbFood.name + '~' + carbGrams + 'g</div></div>';
   }).join('');
 
   document.getElementById('weekPlan').innerHTML = html;
-
-  // Weekly summary
-  const totalKcal = days.reduce((s,d) => s + d.kcal, 0);
-  const avgKcal = Math.round(totalKcal / 7);
-  document.getElementById('avgPlanInfo').innerHTML = `
-    <strong>🔄 碳循环模式已激活</strong><br>
-    高碳日(一/三/五)：碳水 ${highC}g · 脂肪 ${highF}g · 热量 ${highKcal} 大卡<br>
-    低碳日(二/四/六)：碳水 ${lowC}g · 脂肪 ${lowF}g · 热量 ${lowKcal} 大卡<br>
-    周日中等日：热量 ${modKcal} 大卡<br>
-    📊 周均 ${avgKcal} 大卡/天 · 蛋白质保持 ${prot}g/天不变<br>
-    ⚠️ 实际执行时根据训练安排可调整高/低碳日顺序。
-  `;
+  var avgKcal = Math.round(days.reduce(function(s,d) { return s + d.kcal; }, 0) / 7);
+  document.getElementById('avgPlanInfo').innerHTML =
+    '<b>🔄 碳循环模式</b><br>高碳日(一/三/五)：碳水 ' + highC + 'g · 脂肪 ' + highF + 'g · 热量 ' + highKcal + ' 大卡<br>低碳日(二/四/六)：碳水 ' + lowC + 'g · 脂肪 ' + lowF + 'g · 热量 ' + lowKcal + ' 大卡<br>周日中等日：热量 ' + modKcal + ' 大卡<br>📊 周均 ' + avgKcal + ' 大卡/天 · 蛋白质保持 ' + tp + 'g/天<br>⚠️ 可根据实际训练安排调整高/低碳日顺序。';
 }
 
-// Initialize diet mode display when targets are calculated
 function initDietMode() {
   if (state.targetKcal > 0) {
     updateAvgPlanInfo();
     document.getElementById('avgPlanInfo').style.display = 'block';
+  }
+}
   }
 }
 
